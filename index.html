@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="gu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Trector & Truk Simulator</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    body{margin:0;background:#0e1013;color:#eee;font-family:Inter,Arial,sans-serif;}
+    canvas{display:block;margin:auto;background:#111;border:2px solid #222;border-radius:8px;}
+    .hud{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.4);padding:10px 20px;border-radius:10px;font-size:14px}
+    .hud button{margin:0 4px;padding:6px 10px;border:none;border-radius:6px;background:#7ad600;color:#000;font-weight:bold;cursor:pointer}
+    .hud span{margin-left:10px;color:#8fc98f}
+  </style>
+</head>
+<body>
+  <canvas id="game" width="1200" height="700"></canvas>
+  <div class="hud">
+    <button id="tractorBtn">🚜 Tractor</button>
+    <button id="truckBtn">🚚 Truck</button>
+    <button id="toggleMapBtn">🗺️ Toggle Map</button>
+    <span>Speed: <span id="spd">0</span> km/h</span>
+  </div>
+  <script>
+  const canvas=document.getElementById("game");const ctx=canvas.getContext("2d");const W=canvas.width,H=canvas.height;
+  const tractor=new Image();tractor.src="icons/icon-192.png"; // using game icon as placeholder tractor
+  const truck=new Image();truck.src="icons/icon-256.png";
+  const vehicles={tractor:{img:tractor,width:120,height:120,maxSpeed:90,accel:0.25,turnSpeed:2.5},truck:{img:truck,width:160,height:100,maxSpeed:140,accel:0.2,turnSpeed:1.8}};
+  const maps=[{name:"Farm Fields",bg:"#0b0d10",road:"#29332a"},{name:"Industrial City",bg:"#0a0b0d",road:"#2d2f34"}];
+  let mapIndex=0;const player={x:W/2,y:H/2,angle:0,speed:0,vehicle:"tractor"};const keys={};
+  window.addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true);window.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+  document.getElementById("tractorBtn").onclick=()=>player.vehicle="tractor";
+  document.getElementById("truckBtn").onclick=()=>player.vehicle="truck";
+  document.getElementById("toggleMapBtn").onclick=()=>mapIndex=(mapIndex+1)%maps.length;
+  function update(dt){const v=vehicles[player.vehicle];if(keys["w"]||keys["arrowup"])player.speed+=v.accel;if(keys["s"]||keys["arrowdown"])player.speed-=v.accel*1.2;player.speed*=0.98;
+  if(player.speed>v.maxSpeed/3.6)player.speed=v.maxSpeed/3.6;if(player.speed<-v.maxSpeed/10)player.speed=-v.maxSpeed/10;
+  if(keys["a"]||keys["arrowleft"])player.angle-=v.turnSpeed*dt;if(keys["d"]||keys["arrowright"])player.angle+=v.turnSpeed*dt;
+  player.x+=Math.sin(player.angle)*player.speed*5;player.y-=Math.cos(player.angle)*player.speed*5;
+  if(player.x<50)player.x=50;if(player.y<50)player.y=50;if(player.x>W-50)player.x=W-50;if(player.y>H-50)player.y=H-50;}
+  function draw(){const map=maps[mapIndex];ctx.fillStyle=map.bg;ctx.fillRect(0,0,W,H);ctx.fillStyle=map.road;ctx.fillRect(0,H*0.6,W,H*0.4);
+  const v=vehicles[player.vehicle];ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.angle);
+  if(v.img.complete&&v.img.naturalHeight>0){ctx.drawImage(v.img,-v.width/2,-v.height/2,v.width,v.height);}
+  else{ctx.fillStyle="#7ad600";ctx.fillRect(-v.width/2,-v.height/2,v.width,v.height);}ctx.restore();
+  document.getElementById("spd").textContent=Math.round(player.speed*3.6);}
+  function loop(){update(1/60);draw();requestAnimationFrame(loop);}loop();
+  </script>
+</body>
+</html>
